@@ -1,0 +1,6 @@
+{
+  "name": "FixMate",
+  "description": "Premium Home Services Marketplace Platform featuring an on-demand QR-payment booking workflow, verified workers, and AI-powered service estimations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

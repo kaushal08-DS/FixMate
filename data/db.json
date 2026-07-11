@@ -1,0 +1,22 @@
+{
+  "customers": [],
+  "workers": [],
+  "bookings": [],
+  "messages": [],
+  "tickets": [],
+  "notifications": [],
+  "coupons": [
+    {
+      "code": "FIXMATE20",
+      "discountPercent": 20,
+      "description": "20% off on your first completed job",
+      "expiryDate": "2026-12-31"
+    },
+    {
+      "code": "VIRARSPECIAL",
+      "discountPercent": 15,
+      "description": "15% off special local service discount",
+      "expiryDate": "2026-08-31"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CUSTOMER
+  WORKER
+  ADMIN
+}
+
+enum WorkerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  PENDING_ACCEPTANCE
+  WORKER_ACCEPTED
+  WORKER_TRAVELLING
+  WORKER_ARRIVED
+  SERVICE_STARTED
+  SERVICE_COMPLETED
+  COMPLETED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  CASH
+  WALLET
+  CARD
+  NET_BANKING
+}
+
+enum TicketStatus {
+  OPEN
+  RESOLVED
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ALERT
+}
+
+model User {
+  id            String         @id @default(uuid())
+  role          Role           @default(CUSTOMER)
+  mobile        String         @unique
+  email         String?        @unique
+  name          String
+  passwordHash  String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  // Relations
+  addresses     Address[]
+  workerProfile WorkerProfile?
+  bookings      Booking[]
+  notifications Notification[]
+  supportTickets SupportTicket[]
+  messages      Message[]
+}
+
+model Address {
+  id        String   @id @default(uuid())
+  userId    String
+  tag       String   // "Home", "Work", "Other"
+  details   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model WorkerProfile {
+  id            String       @id @default(uuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeName     String?
+  storeAddress  String
+  category      String       // "Plumber", "Electrician", "AC Repair" etc.
+  status        WorkerStatus @default(PENDING)
+  isAvailable   Boolean      @default(true)
+  serviceAreas  String[]     // list of cities/sectors
+  earningsWeekly Float       @default(0.0)
+  earningsMonthly Float      @default(0.0)
+  rating        Float        @default(0.0)
+  reviewCount   Int          @default(0)
+  
+  bankName      String?
+  accountNumber String?
+  ifscCode      String?
+
+  bookings      Booking[]
+  createdAt     DateTime     @default(now())
+}
+
+model Booking {
+  id                 String        @id @default(uuid())
+  customerId         String
+  customer           User          @relation(fields: [customerId], references: [id])
+  workerId           String?
+  worker             WorkerProfile? @relation(fields: [workerId], references: [id])
+  
+  category           String
+  address            String
+  date               String        // YYYY-MM-DD
+  time               String        // HH:MM
+  problemDescription String
+  photoUrl           String?
+  
+  status             BookingStatus @default(PENDING_ACCEPTANCE)
+  emergencyOption    String        @default("NONE") // "30_MIN", "1_HOUR", "2_HOUR", "NONE"
+  emergencyFee       Float         @default(0.0)
+  
+  completedPhotoUrl  String?
+  qrCodeUrl          String?
+  amount             Float?
+  
+  paymentStatus      PaymentStatus @default(PENDING)
+  paymentMethod      PaymentMethod?
+  paidAt             DateTime?
+  
+  rating             Int?
+  reviewText         String?
+  reviewDate         DateTime?
+  reviewReply        String?
+  
+  messages           Message[]
+  invoices           Invoice[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  bookingId  String
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  senderId   String
+  sender     User     @relation(fields: [senderId], references: [id])
+  text       String?
+  imageUrl   String?
+  voiceUrl   String?
+  location   String?  // JSON string
+  timestamp  DateTime @default(now())
+  read       Boolean  @default(false)
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  type      NotificationType @default(INFO)
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+}
+
+model Invoice {
+  id        String   @id @default(uuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  pdfUrl    String?
+  amount    Float
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id        String       @id @default(uuid())
+  userId    String?
+  user      User?        @relation(fields: [userId], references: [id])
+  customerName String
+  email     String
+  subject   String
+  message   String
+  status    TicketStatus @default(OPEN)
+  reply     String?
+  createdAt DateTime     @default(now())
+}
+
+model Coupon {
+  id              String   @id @default(uuid())
+  code            String   @unique
+  discountPercent Float
+  description     String
+  expiryDate      DateTime
+  isActive        Boolean  @default(true)
+}
+
+model City {
+  id        String  @id @default(uuid())
+  name      String  @unique
+  isActive  Boolean @default(true)
+}
+
+model Category {
+  id        String  @id @default(uuid())
+  name      String  @unique
+  iconName  String
+  isActive  Boolean @default(true)
+}
